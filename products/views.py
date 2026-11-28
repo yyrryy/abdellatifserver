@@ -6926,3 +6926,17 @@ def updatestockfromthread(request):
         product.stocktotal = stock
         product.save()
     return JsonResponse({'success': True})
+
+def annulerarrivage(request):
+    try:
+        Produit.objects.filter(isnew=True).update(isnew=False)
+        return JsonResponse({
+            'success':True
+        })
+    except Exception as e:
+        print("Error annulerarrivage:", e)
+
+        return JsonResponse({
+            'success':False,
+            'message':'Server not reachable'
+        })
