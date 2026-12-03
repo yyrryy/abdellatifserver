@@ -6819,6 +6819,19 @@ def allowmultiplepc(request):
     return JsonResponse({
         'success':True
     })
+
+def allowmultiplepcrep(request):
+    repid=request.GET.get('repid')
+    rep=Represent.objects.get(pk=repid)
+    user=rep.user
+    try:
+        usersession=UserSession.objects.get(user=user)
+        usersession.delete()
+    except Exception as e:
+        print(">>>", e)
+    return JsonResponse({
+        'success':True
+    })
 def minidashboard(request):
     return render(request, 'minidashboard.html')
 
@@ -6940,3 +6953,4 @@ def annulerarrivage(request):
             'success':False,
             'message':'Server not reachable'
         })
+
