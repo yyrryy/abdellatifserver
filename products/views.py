@@ -6954,3 +6954,53 @@ def annulerarrivage(request):
             'message':'Server not reachable'
         })
 
+@csrf_exempt
+def receivestock(request):
+    try:
+        data = json.loads(request.body)
+        products = data.get('products', [])
+
+        stock_map = {
+            p['uniqcode']: p['stocktotal']
+            for p in products
+        }
+
+        db_products = list(
+            Produit.objects.filter(
+                uniqcode__in=stock_map.keys()
+            ).only('uniqcode', 'stocktotal')
+        )
+
+        products_to_update = []
+
+        for product in db_products:
+            new_stock = stock_map[product.uniqcode]
+
+            if product.stocktotal != new_stock:
+                product.stocktotal = new_stock
+                products_to_update.append(product)
+
+        with transaction.atomic():
+            Produit.objects.bulk_update(
+                products_to_update,
+                ['stocktotal'],
+                batch_size=1000
+            )
+
+        found_codes = {p.uniqcode for p in db_products}
+
+        return JsonResponse({
+            'success': True,
+            'received': len(products),
+            'matched': len(db_products),
+            'updated': len(products_to_update),
+            'not_found': list(
+                stock_map.keys() - found_codes
+            )
+        })
+
+    except (ValueError, KeyError, TypeError) as e:
+        return JsonResponse({
+            'success': False,
+            'message': str(e)
+        }, status=400)
